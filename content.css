@@ -6,8 +6,9 @@
   max-height: min(70vh, 560px);
   overflow-y: auto;
   overflow-wrap: anywhere;
-  background: #1e1e24;
-  color: #f2f2f5;
+  background: #ffffff;
+  color: #1f2937;
+  border: 1px solid #d1d5db;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   font-size: 14px;
   line-height: 1.45;
@@ -23,7 +24,7 @@
 }
 
 .ai-translate-loading {
-  color: #9a9aa5;
+  color: #6b7280;
   font-style: italic;
 }
 
@@ -36,16 +37,16 @@
 }
 
 .ai-translate-original {
-  color: #9a9aa5;
+  color: #6b7280;
   font-size: 12px;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   word-break: break-word;
-  border-top: 1px solid #35353d;
+  border-top: 1px solid #e5e7eb;
   padding-top: 4px;
   margin-top: 4px;
 }
 
 .ai-translate-error {
-  color: #ff8080;
+  color: #b42318;
 }
