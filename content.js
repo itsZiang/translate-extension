@@ -1,6 +1,8 @@
 // content.js — runs in every page. Only handles UI + selection detection.
 // The actual API call happens in background.js (avoids page CSP blocking fetch).
 
+const MAX_SELECTION_CHARS = 8000;
+
 let currentPopup = null;
 let enabled = true;
 let doubleClickEnabled = true;
@@ -43,7 +45,7 @@ function translateSelection(text, x, y) {
 document.addEventListener('dblclick', (e) => {
   if (!enabled || !doubleClickEnabled) return;
   const text = getSelectedText();
-  if (!text || text.length > 2000) return;
+  if (!text || text.length > MAX_SELECTION_CHARS) return;
   doubleClickSelectionActive = true;
   clearTimeout(doubleClickSelectionTimer);
   doubleClickSelectionTimer = setTimeout(() => {
@@ -55,7 +57,7 @@ document.addEventListener('dblclick', (e) => {
 // --- Complete mouse selections ---
 document.addEventListener('mouseup', (e) => {
   const text = getSelectedText();
-  if (!text || text.length > 2000) return;
+  if (!text || text.length > MAX_SELECTION_CHARS) return;
 
   if (enabled && doubleClickEnabled && (doubleClickSelectionActive || e.detail === 2)) {
     doubleClickSelectionActive = true;
@@ -80,7 +82,7 @@ document.addEventListener('keydown', (e) => {
   }
   if (!enabled || !shiftSelectionEnabled || e.key !== 'Shift') return;
   const text = getSelectedText();
-  if (!text || text.length > 2000) return;
+  if (!text || text.length > MAX_SELECTION_CHARS) return;
   const point = getSelectionPoint();
   translateSelection(text, point.x, point.y);
 }, true);
@@ -103,8 +105,11 @@ function showTranslation(text, x, y) {
   const popup = document.createElement('div');
   popup.className = 'ai-translate-popup';
 
-  // Keep it on-screen
-  const left = Math.min(x + window.scrollX + 10, window.scrollX + window.innerWidth - 340);
+  const popupWidth = Math.min(640, Math.max(window.innerWidth - 16, 0));
+  const left = Math.min(
+    x + window.scrollX + 10,
+    window.scrollX + window.innerWidth - popupWidth - 8
+  );
   const top = y + window.scrollY + 14;
   popup.style.left = `${Math.max(left, 8)}px`;
   popup.style.top = `${top}px`;
