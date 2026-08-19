@@ -1,2 +1,7 @@
 .commandcode/
 .DS_Store
+node_modules/
+web-ext-artifacts/
+.amo-upload-uuid
+policies.json
+*.xpi
