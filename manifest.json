@@ -1,14 +1,15 @@
 {
   "manifest_version": 3,
   "name": "AI Human Translator",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Translate any text on any webpage through a custom OpenAI-compatible endpoint. Double-click a word, or select text and press Shift.",
   "permissions": ["storage"],
   "host_permissions": [
     "https://*/*"
   ],
   "background": {
-    "scripts": ["background.js"]
+    "scripts": ["background.js"],
+    "service_worker": "background.js"
   },
   "action": {
     "default_popup": "popup.html"

@@ -22,6 +22,7 @@ chrome.storage.onChanged.addListener((changes) => {
 let doubleClickSelectionActive = false;
 let doubleClickSelectionTimer = null;
 let lastTranslation = null;
+let shiftPressEligible = false;
 
 function getSelectedText() {
   return window.getSelection().toString().trim();
@@ -80,7 +81,21 @@ document.addEventListener('keydown', (e) => {
     removePopup();
     return;
   }
-  if (!enabled || !shiftSelectionEnabled || e.key !== 'Shift') return;
+  if (e.key === 'Shift') {
+    if (!e.repeat) shiftPressEligible = true;
+    return;
+  }
+  if (shiftPressEligible) shiftPressEligible = false;
+}, true);
+
+document.addEventListener('keyup', (e) => {
+  if (e.key !== 'Shift') return;
+  if (!shiftPressEligible || !enabled || !shiftSelectionEnabled) {
+    shiftPressEligible = false;
+    return;
+  }
+  shiftPressEligible = false;
+
   const text = getSelectedText();
   if (!text || text.length > MAX_SELECTION_CHARS) return;
   const point = getSelectionPoint();
