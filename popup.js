@@ -1,5 +1,6 @@
 const enabledBox = document.getElementById('enabled');
 const autoOpenPdfBox = document.getElementById('autoOpenPdf');
+const translationModeSelect = document.getElementById('translationMode');
 const openCurrentTabBtn = document.getElementById('openCurrentTabBtn');
 const openViewerBtn = document.getElementById('openViewerBtn');
 
@@ -26,16 +27,17 @@ function looksLikePdf(rawUrl) {
     const u = new URL(rawUrl);
     return (
       u.pathname.toLowerCase().endsWith('.pdf') ||
-      (u.hostname === 'arxiv.org' && /^\/pdf\//.test(u.pathname))
+      ((u.hostname === 'arxiv.org' || u.hostname.endsWith('.arxiv.org')) && /^\/pdf\//.test(u.pathname))
     );
   } catch {
     return false;
   }
 }
 
-chrome.storage.sync.get(['enabled', 'autoOpenPdf'], (res) => {
+chrome.storage.sync.get(['enabled', 'autoOpenPdf', 'translationMode'], (res) => {
   enabledBox.checked = res.enabled !== false;
   autoOpenPdfBox.checked = res.autoOpenPdf !== false;
+  translationModeSelect.value = res.translationMode || 'bilingual';
 });
 
 enabledBox.addEventListener('change', () => {
@@ -44,6 +46,10 @@ enabledBox.addEventListener('change', () => {
 
 autoOpenPdfBox.addEventListener('change', () => {
   chrome.storage.sync.set({ autoOpenPdf: autoOpenPdfBox.checked });
+});
+
+translationModeSelect.addEventListener('change', () => {
+  chrome.storage.sync.set({ translationMode: translationModeSelect.value });
 });
 
 openViewerBtn.addEventListener('click', () => {

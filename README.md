@@ -9,7 +9,16 @@ Firefox/Chrome extension dịch text trên trang web thông qua một custom Ope
 - Bôi đen text thông thường: chỉ dịch khi nhấn **Shift**.
 - Bật/tắt riêng hai cách dịch trên trong **Extension Settings**.
 - **Trình xem PDF tích hợp (PDF.js)**: mở PDF web hoặc PDF local trong chính extension để double-click, bôi đen + **Shift** và popup dịch hoạt động y hệt trang HTML.
-- Cấu hình API endpoint, model, API key và ngôn ngữ đích.
+- **3 chế độ dịch linh hoạt theo thể loại** (tiểu thuyết, truyện ngắn, blog, bình luận, paper học thuật):
+  - **Song ngữ (`bilingual` — mặc định)**: dịch tiếng Việt tự nhiên kèm ghi chú Anh–Anh kiểu Oxford Learner's + sắc thái tiếng Việt.
+  - **Anh–Anh (`en-en`)**: giải nghĩa thuần tiếng Anh dễ hiểu.
+  - **Anh–Việt (`classic`)**: dịch & ghi chú tiếng Việt gọn.
+- **Từ điển Anh–Anh miễn phí** (`api.dictionaryapi.dev`): tự động hiện phiên âm IPA, nút nghe phát âm, link mở nhanh **Oxford Learner's Dictionary**, và định nghĩa Anh–Anh khi chọn từ đơn.
+- **Chat học sâu đa lượt ngay trong popup (Shadow DOM)**:
+  - Tự động bắt ngữ cảnh câu/đoạn xung quanh vùng chọn (`<surrounding_context>`).
+  - Click trực tiếp vào từng từ trong văn bản gốc hoặc dùng các **Quick chips** để hỏi sâu nghĩa, collocation, cấu trúc câu.
+  - Tự ghim (auto-pin) khi bắt đầu chat, hỗ trợ **Dock cạnh phải** (kéo chỉnh độ rộng), **SSE streaming**, và nút chuyển nhanh model chat **Sâu (`3.8-flash`) ↔ Nhanh (`3.5-flash-lite`)**.
+- Cấu hình API endpoint, model dịch, model chat, API key, chế độ dịch và ngôn ngữ đích.
 
 ## Dịch file PDF (Chrome & Firefox)
 

@@ -5,18 +5,37 @@
   <style>
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      width: 270px;
+      width: 280px;
       padding: 12px;
       margin: 0;
-      color: #1f2937;
+      color: #18181b;
     }
-    label {
+    label.check {
       display: flex;
       align-items: center;
       gap: 8px;
       font-size: 13px;
       margin-bottom: 8px;
       cursor: pointer;
+    }
+    label.mode-label {
+      display: block;
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: #64748b;
+      margin: 8px 0 4px;
+    }
+    select {
+      width: 100%;
+      padding: 6px 8px;
+      border: 1px solid #d7dbe3;
+      border-radius: 6px;
+      font-size: 12.5px;
+      font-family: inherit;
+      color: #18181b;
+      background: #ffffff;
     }
     .divider {
       border-top: 1px solid #e5e7eb;
@@ -40,12 +59,12 @@
       background: #f3f4f6;
     }
     button.primary {
-      background: #4a6cf7;
-      border-color: #4a6cf7;
+      background: #4f46e5;
+      border-color: #4f46e5;
       color: #ffffff;
     }
     button.primary:hover {
-      background: #3b5be0;
+      background: #4338ca;
     }
     .hidden {
       display: none;
@@ -54,7 +73,7 @@
       display: block;
       margin-top: 8px;
       font-size: 13px;
-      color: #4a6cf7;
+      color: #4f46e5;
       text-decoration: none;
     }
     a:hover {
@@ -63,15 +82,22 @@
   </style>
 </head>
 <body>
-  <label><input type="checkbox" id="enabled" /> Enabled on this browser</label>
-  <label><input type="checkbox" id="autoOpenPdf" /> Auto-open web PDFs in Translator Viewer</label>
+  <label class="check"><input type="checkbox" id="enabled" /> Enabled on this browser</label>
+  <label class="check"><input type="checkbox" id="autoOpenPdf" /> Auto-open web PDFs in Translator Viewer</label>
+
+  <label class="mode-label" for="translationMode">Translation mode</label>
+  <select id="translationMode">
+    <option value="bilingual">Song ngữ (Bilingual Learner)</option>
+    <option value="en-en">Anh–Anh (English–English)</option>
+    <option value="classic">Anh–Việt (Classic)</option>
+  </select>
 
   <div class="divider"></div>
 
   <button id="openCurrentTabBtn" class="hidden" type="button">Open current tab in PDF Viewer</button>
   <button id="openViewerBtn" type="button">Open PDF Viewer (local file / URL)</button>
 
-  <a href="options.html" target="_blank">Settings (API key, language)</a>
+  <a href="options.html" target="_blank">Settings (API key, models, dictionary)</a>
   <script src="popup.js"></script>
 </body>
 </html>
