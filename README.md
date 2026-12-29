@@ -8,7 +8,19 @@ Firefox/Chrome extension dịch text trên trang web thông qua một custom Ope
 - Double-click rồi kéo để mở rộng vùng chọn: dịch vùng text mới.
 - Bôi đen text thông thường: chỉ dịch khi nhấn **Shift**.
 - Bật/tắt riêng hai cách dịch trên trong **Extension Settings**.
+- **Trình xem PDF tích hợp (PDF.js)**: mở PDF web hoặc PDF local trong chính extension để double-click, bôi đen + **Shift** và popup dịch hoạt động y hệt trang HTML.
 - Cấu hình API endpoint, model, API key và ngôn ngữ đích.
+
+## Dịch file PDF (Chrome & Firefox)
+
+Do cả Chrome và Firefox chặn content script chạy trên trình xem PDF mặc định, extension tích hợp sẵn **PDF.js viewer** (`pdf-viewer.html`) để render lớp văn bản HTML thật.
+
+- **PDF trên web (`http://`, `https://`, `arxiv.org/pdf/...`)**: mặc định tự động mở trong AI Translator PDF Viewer (có thể tắt ở popup hoặc **Settings → Auto-open web PDFs**). Khi cần xem lại bằng trình duyệt gốc, bấm nút **Default Viewer** trên thanh công cụ.
+- **Chuột phải**: có thêm menu *Open in AI Translator PDF Viewer* (trên trang PDF) và *Open PDF link in AI Translator Viewer* (trên link `.pdf`).
+- **File PDF trên máy (local)**:
+  - Mở biểu tượng extension → **Open PDF Viewer (local file / URL)**, sau đó chọn file hoặc **kéo-thả** file `.pdf` vào cửa sổ viewer (hoạt động trên cả Chrome và Firefox).
+  - Riêng **Chrome**: nếu muốn tự động mở trực tiếp các tab `file:///...pdf`, vào `chrome://extensions` → **Details** của extension → bật **Allow access to file URLs**.
+  - Riêng **Firefox**: trình duyệt chặn extension đọc trực tiếp URL `file://`, nên hãy mở PDF local qua nút chọn file hoặc kéo-thả vào viewer.
 
 ## Cấu hình API
 

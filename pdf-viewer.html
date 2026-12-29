@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>AI Translator — PDF Viewer</title>
+  <link rel="stylesheet" href="vendor/pdfjs/pdf_viewer.css" />
+  <link rel="stylesheet" href="pdf-viewer.css" />
+  <link rel="stylesheet" href="content.css" />
+</head>
+<body>
+  <header id="pdfToolbar" data-ai-translate-ignore>
+    <div class="toolbar-group toolbar-left">
+      <button id="openFileBtn" class="tb-btn" type="button" title="Open local PDF file">Open File</button>
+      <input id="fileInput" type="file" accept="application/pdf,.pdf" hidden />
+      <span id="docTitle" class="doc-title" title="">PDF Viewer</span>
+    </div>
+
+    <div class="toolbar-group toolbar-center">
+      <button id="prevPageBtn" class="tb-btn tb-icon" type="button" title="Previous page" disabled>&#8249;</button>
+      <div class="page-control">
+        <input id="pageInput" type="number" min="1" value="1" aria-label="Page number" disabled />
+        <span class="page-sep">/ <span id="pageCount">0</span></span>
+      </div>
+      <button id="nextPageBtn" class="tb-btn tb-icon" type="button" title="Next page" disabled>&#8250;</button>
+
+      <span class="tb-divider"></span>
+
+      <button id="zoomOutBtn" class="tb-btn tb-icon" type="button" title="Zoom out (Ctrl+-)" disabled>&minus;</button>
+      <select id="scaleSelect" aria-label="Zoom level" disabled>
+        <option value="auto" selected>Auto</option>
+        <option value="page-fit">Page Fit</option>
+        <option value="page-width">Page Width</option>
+        <option value="0.5">50%</option>
+        <option value="0.75">75%</option>
+        <option value="1">100%</option>
+        <option value="1.25">125%</option>
+        <option value="1.5">150%</option>
+        <option value="2">200%</option>
+      </select>
+      <button id="zoomInBtn" class="tb-btn tb-icon" type="button" title="Zoom in (Ctrl++)" disabled>+</button>
+      <button id="rotateBtn" class="tb-btn tb-icon" type="button" title="Rotate clockwise" disabled>&#8635;</button>
+    </div>
+
+    <div class="toolbar-group toolbar-right">
+      <button id="findToggleBtn" class="tb-btn tb-icon" type="button" title="Find in document (Ctrl+F)" disabled>&#128269;</button>
+      <button
+        id="translateToggleBtn"
+        class="tb-pill is-on"
+        type="button"
+        title="Double-click a word, or select text and press Shift to translate. Click to toggle."
+      >
+        <span class="pill-dot"></span>
+        <span class="pill-label">Translate ON</span>
+      </button>
+      <button id="downloadBtn" class="tb-btn" type="button" title="Download PDF" disabled>Download</button>
+      <button id="originalBtn" class="tb-btn hidden" type="button" title="Open in browser's default PDF viewer">Default Viewer</button>
+    </div>
+  </header>
+
+  <div id="loadingBar" class="loading-bar hidden" data-ai-translate-ignore>
+    <div id="loadingBarFill" class="loading-bar-fill"></div>
+  </div>
+
+  <div id="findBar" class="find-bar hidden" data-ai-translate-ignore>
+    <input id="findInput" type="text" placeholder="Find in PDF…" aria-label="Find in PDF" />
+    <span id="findResultsCount" class="find-count"></span>
+    <button id="findPrevBtn" class="tb-btn tb-icon" type="button" title="Previous match">&#8593;</button>
+    <button id="findNextBtn" class="tb-btn tb-icon" type="button" title="Next match">&#8595;</button>
+    <button id="findCloseBtn" class="tb-btn tb-icon" type="button" title="Close find bar (Esc)">&times;</button>
+  </div>
+
+  <div id="viewerContainer" tabindex="0">
+    <div id="viewer" class="pdfViewer"></div>
+  </div>
+
+  <div id="emptyState" class="empty-state" data-ai-translate-ignore>
+    <div class="empty-card">
+      <h1>AI Translator PDF Viewer</h1>
+      <p class="empty-hint">
+        Double-click any word, or select text and press <strong>Shift</strong>, to translate directly on the PDF.
+      </p>
+
+      <div id="errorBanner" class="error-banner hidden">
+        <div id="errorMessage" class="error-message"></div>
+        <button id="errorOriginalBtn" class="tb-btn btn-secondary hidden" type="button">
+          Open in browser's default viewer
+        </button>
+      </div>
+
+      <div class="empty-actions">
+        <button id="emptyOpenFileBtn" class="btn-primary" type="button">Choose PDF File</button>
+        <span class="empty-drop-note">or drag &amp; drop a <code>.pdf</code> anywhere on this window</span>
+      </div>
+
+      <form id="urlForm" class="url-form">
+        <input id="urlInput" type="url" placeholder="https://example.com/document.pdf" required />
+        <button class="tb-btn btn-secondary" type="submit">Open URL</button>
+      </form>
+    </div>
+  </div>
+
+  <div id="dropOverlay" class="drop-overlay hidden" data-ai-translate-ignore>
+    <div class="drop-overlay-box">Drop PDF file to open</div>
+  </div>
+
+  <script src="content.js"></script>
+  <script type="module" src="pdf-viewer.js"></script>
+</body>
+</html>

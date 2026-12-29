@@ -1,7 +1,7 @@
 const $ = (id) => document.getElementById(id);
 
 chrome.storage.sync.get(
-  ['apiKey', 'endpoint', 'model', 'targetLang', 'doubleClickEnabled', 'shiftSelectionEnabled'],
+  ['apiKey', 'endpoint', 'model', 'targetLang', 'doubleClickEnabled', 'shiftSelectionEnabled', 'autoOpenPdf'],
   (res) => {
     $('apiKey').value = res.apiKey || '';
     $('endpoint').value = res.endpoint || 'https://diepcabenbi.io.vn/v1/chat/completions';
@@ -9,6 +9,7 @@ chrome.storage.sync.get(
     $('targetLang').value = res.targetLang || 'Vietnamese';
     $('doubleClickEnabled').checked = res.doubleClickEnabled !== false;
     $('shiftSelectionEnabled').checked = res.shiftSelectionEnabled !== false;
+    $('autoOpenPdf').checked = res.autoOpenPdf !== false;
   }
 );
 
@@ -20,7 +21,8 @@ $('save').addEventListener('click', () => {
       model: $('model').value.trim(),
       targetLang: $('targetLang').value.trim() || 'Vietnamese',
       doubleClickEnabled: $('doubleClickEnabled').checked,
-      shiftSelectionEnabled: $('shiftSelectionEnabled').checked
+      shiftSelectionEnabled: $('shiftSelectionEnabled').checked,
+      autoOpenPdf: $('autoOpenPdf').checked
     },
     () => {
       $('status').textContent = 'Saved ✓';

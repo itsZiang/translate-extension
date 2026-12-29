@@ -4,11 +4,179 @@
 
 const cache = new Map(); // simple in-memory cache, cleared on browser restart
 const PROMPT_VERSION = 'v4-language-aware-annotations';
+const VIEWER_PAGE = chrome.runtime.getURL('pdf-viewer.html');
+const BYPASS_TTL_MS = 15000;
+const PDF_URL_PATTERNS = [
+  'http://*/*.pdf',
+  'https://*/*.pdf',
+  'http://*/*.pdf?*',
+  'https://*/*.pdf?*',
+  'https://arxiv.org/pdf/*',
+  'https://*.arxiv.org/pdf/*',
+];
+
+let autoOpenPdf = true;
+const bypassUrls = new Map(); // url -> expiresAt timestamp
+const redirectingTabs = new Map(); // tabId -> { url, expiresAt }
+const REDIRECT_DEDUP_MS = 1500;
+
+const settingsReady = new Promise((resolve) => {
+  try {
+    chrome.storage.sync.get(['autoOpenPdf'], (res) => {
+      if (!chrome.runtime.lastError && res) {
+        autoOpenPdf = res.autoOpenPdf !== false;
+      }
+      resolve();
+    });
+  } catch {
+    autoOpenPdf = true;
+    resolve();
+  }
+});
+
+chrome.storage.onChanged.addListener((changes) => {
+  if (changes.autoOpenPdf) {
+    autoOpenPdf = changes.autoOpenPdf.newValue !== false;
+  }
+});
+
+function isFirefox() {
+  return chrome.runtime.getURL('').startsWith('moz-extension://');
+}
+
+function isPdfUrl(rawUrl, { allowFile = true } = {}) {
+  if (!rawUrl || rawUrl.startsWith(VIEWER_PAGE)) return false;
+  try {
+    const u = new URL(rawUrl);
+    if (
+      u.protocol === 'chrome-extension:' ||
+      u.protocol === 'moz-extension:' ||
+      u.protocol === 'about:' ||
+      u.protocol === 'chrome:' ||
+      u.protocol === 'blob:' ||
+      u.protocol === 'data:'
+    ) {
+      return false;
+    }
+    if (u.protocol === 'file:') {
+      if (!allowFile || isFirefox()) return false;
+      return u.pathname.toLowerCase().endsWith('.pdf');
+    }
+    if (u.protocol !== 'http:' && u.protocol !== 'https:') return false;
+    return (
+      u.pathname.toLowerCase().endsWith('.pdf') ||
+      ((u.hostname === 'arxiv.org' || u.hostname.endsWith('.arxiv.org')) && /^\/pdf\//.test(u.pathname))
+    );
+  } catch {
+    return false;
+  }
+}
+
+function buildViewerUrl(targetUrl) {
+  return `${VIEWER_PAGE}?file=${encodeURIComponent(targetUrl)}`;
+}
+
+function consumeBypass(url) {
+  const now = Date.now();
+  for (const [k, exp] of bypassUrls.entries()) {
+    if (exp <= now) bypassUrls.delete(k);
+  }
+  const expiresAt = bypassUrls.get(url);
+  if (expiresAt && expiresAt > now) {
+    bypassUrls.delete(url);
+    return true;
+  }
+  return false;
+}
+
+function safeUpdateTab(tabId, url) {
+  try {
+    chrome.tabs.update(tabId, { url }, () => {
+      void chrome.runtime.lastError;
+    });
+  } catch {
+    // Ignore tab update errors (e.g., tab closed)
+  }
+}
+
+function shouldSkipDuplicateRedirect(tabId, url) {
+  const now = Date.now();
+  for (const [id, entry] of redirectingTabs.entries()) {
+    if (entry.expiresAt <= now) redirectingTabs.delete(id);
+  }
+  const existing = redirectingTabs.get(tabId);
+  if (existing && existing.url === url && existing.expiresAt > now) {
+    return true;
+  }
+  redirectingTabs.set(tabId, { url, expiresAt: now + REDIRECT_DEDUP_MS });
+  return false;
+}
+
+function setupContextMenus() {
+  if (!chrome.contextMenus) return;
+  chrome.contextMenus.removeAll(() => {
+    try {
+      chrome.contextMenus.create({
+        id: 'open-page-in-pdf-viewer',
+        title: 'Open in AI Translator PDF Viewer',
+        contexts: ['page', 'frame'],
+        documentUrlPatterns: [...PDF_URL_PATTERNS, 'file:///*.pdf'],
+      });
+    } catch {
+      // Ignore unsupported pattern errors
+    }
+    try {
+      chrome.contextMenus.create({
+        id: 'open-link-in-pdf-viewer',
+        title: 'Open PDF link in AI Translator Viewer',
+        contexts: ['link'],
+        targetUrlPatterns: PDF_URL_PATTERNS,
+      });
+    } catch {
+      // Ignore unsupported pattern errors
+    }
+  });
+}
+
+chrome.runtime.onInstalled.addListener(setupContextMenus);
+chrome.runtime.onStartup.addListener(setupContextMenus);
+
+chrome.contextMenus?.onClicked.addListener((info, tab) => {
+  if (info.menuItemId === 'open-link-in-pdf-viewer' && info.linkUrl) {
+    chrome.tabs.create({ url: buildViewerUrl(info.linkUrl), index: tab ? tab.index + 1 : undefined });
+  } else if (info.menuItemId === 'open-page-in-pdf-viewer' && tab?.id != null) {
+    const targetUrl = info.pageUrl || tab.url;
+    if (targetUrl) {
+      safeUpdateTab(tab.id, buildViewerUrl(targetUrl));
+    }
+  }
+});
+
+chrome.tabs.onUpdated.addListener(async (tabId, changeInfo, tab) => {
+  const candidateUrl =
+    changeInfo.url ||
+    (changeInfo.status === 'loading' || changeInfo.status === 'complete' ? tab.url : null);
+  if (!candidateUrl) return;
+
+  await settingsReady;
+  if (!autoOpenPdf) return;
+  if (!isPdfUrl(candidateUrl, { allowFile: true })) return;
+  if (consumeBypass(candidateUrl)) return;
+  if (shouldSkipDuplicateRedirect(tabId, candidateUrl)) return;
+
+  safeUpdateTab(tabId, buildViewerUrl(candidateUrl));
+});
 
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   if (msg.type === 'TRANSLATE') {
     handleTranslate(msg.text).then(sendResponse);
     return true; // keep the message channel open for the async response
+  }
+  if (msg.type === 'OPEN_ORIGINAL_PDF' && msg.url && sender.tab?.id != null) {
+    bypassUrls.set(msg.url, Date.now() + BYPASS_TTL_MS);
+    safeUpdateTab(sender.tab.id, msg.url);
+    sendResponse({ ok: true });
+    return false;
   }
 });
 
