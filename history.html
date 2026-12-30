@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Lịch sử dịch &amp; chat — AI Human Translator</title>
+  <link rel="stylesheet" href="history.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-left">
+      <span class="brand-dot" aria-hidden="true"></span>
+      <div class="brand-titles">
+        <span class="brand-name">AI Human Translator</span>
+        <span class="brand-sub">Lịch sử dịch &amp; chat</span>
+      </div>
+      <span id="statsBadge" class="meta-pill">0 mục</span>
+      <span id="retentionBadge" class="meta-pill meta-pill-subtle">Tự xoá sau 30 ngày</span>
+    </div>
+
+    <div class="topbar-search">
+      <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="11" cy="11" r="8"></circle>
+        <path d="m21 21-4.3-4.3"></path>
+      </svg>
+      <input
+        id="searchInput"
+        type="search"
+        placeholder="Tìm từ gốc, bản dịch, đoạn chat, trang web… (phím /)"
+        aria-label="Tìm trong lịch sử"
+        autocomplete="off"
+      />
+      <button id="clearSearchBtn" class="clear-search-btn hidden" type="button" title="Xoá từ khoá">&times;</button>
+    </div>
+
+    <div class="topbar-actions">
+      <button id="exportMdBtn" class="tb-btn" type="button" title="Xuất danh sách đang lọc ra Markdown">Xuất Markdown</button>
+      <button id="exportJsonBtn" class="tb-btn" type="button" title="Xuất danh sách đang lọc ra JSON">Xuất JSON</button>
+      <button id="clearAllBtn" class="tb-btn tb-btn-danger" type="button">Xoá tất cả</button>
+      <a class="tb-link" href="options.html" target="_blank">Cài đặt</a>
+    </div>
+  </header>
+
+  <div id="confirmBar" class="confirm-bar hidden" role="alert">
+    <span class="confirm-text">Bạn muốn xoá lịch sử cục bộ trên máy này?</span>
+    <div class="confirm-actions">
+      <button id="confirmKeepStarredBtn" class="tb-btn" type="button">Chỉ xoá mục chưa gắn sao</button>
+      <button id="confirmClearAllBtn" class="tb-btn tb-btn-danger-solid" type="button">Xoá toàn bộ</button>
+      <button id="cancelClearBtn" class="tb-btn" type="button">Huỷ</button>
+    </div>
+  </div>
+
+  <div id="disabledBanner" class="disabled-banner hidden">
+    <span>Chức năng lưu lịch sử tự động đang tắt trong cài đặt. Các bản dịch mới sẽ không được lưu lại.</span>
+    <a href="options.html" target="_blank">Mở Cài đặt</a>
+  </div>
+
+  <main class="workspace">
+    <aside class="sidebar" aria-label="Danh sách lịch sử">
+      <div id="filterBar" class="filter-bar" role="tablist" aria-label="Bộ lọc lịch sử">
+        <button class="filter-pill is-active" data-filter="all" type="button">Tất cả <span class="count">0</span></button>
+        <button class="filter-pill" data-filter="chat" type="button">Có chat <span class="count">0</span></button>
+        <button class="filter-pill" data-filter="starred" type="button">Đã lưu ★ <span class="count">0</span></button>
+        <button class="filter-pill" data-filter="word" type="button">Từ đơn <span class="count">0</span></button>
+        <button class="filter-pill" data-filter="pdf" type="button">PDF <span class="count">0</span></button>
+      </div>
+
+      <div id="historyList" class="history-list" role="listbox" aria-label="Các mục đã dịch"></div>
+    </aside>
+
+    <section class="detail-pane" aria-label="Chi tiết bản dịch và đoạn chat">
+      <div id="detailEmpty" class="detail-empty">
+        <div class="empty-card">
+          <div class="empty-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="9"></circle>
+              <path d="M12 7v5l3 2"></path>
+            </svg>
+          </div>
+          <h2 id="emptyTitle">Chưa có lịch sử dịch nào</h2>
+          <p id="emptyDesc">
+            Mỗi lần bạn double-click một từ hoặc bôi đen + nhấn <strong>Shift</strong> trên trang web hay PDF, bản dịch và đoạn chat đi kèm sẽ tự động lưu tại đây trong <strong id="emptyRetentionText">30 ngày</strong>.
+          </p>
+          <button id="resetFiltersBtn" class="tb-btn tb-btn-primary hidden" type="button">Xoá bộ lọc</button>
+        </div>
+      </div>
+
+      <div id="detailShell" class="detail-shell hidden">
+        <div class="detail-header">
+          <div class="detail-meta-col">
+            <div class="detail-source-row">
+              <span id="detailSourceBadge" class="source-badge">Web</span>
+              <span id="detailPageTitleWrap" class="detail-page-title"></span>
+              <button id="detailOpenPdfBtn" class="mini-btn hidden" type="button">Mở trong PDF Viewer</button>
+            </div>
+            <div class="detail-sub-row">
+              <span id="detailTimeText"></span>
+              <span class="dot-sep">&middot;</span>
+              <span id="detailExpiryBadge" class="expiry-pill"></span>
+              <span class="dot-sep">&middot;</span>
+              <span id="detailModeBadge" class="mode-badge"></span>
+            </div>
+          </div>
+
+          <div class="detail-actions">
+            <button id="detailStarBtn" class="tb-btn" type="button" title="Đánh dấu để ôn lại">&#9734; Lưu lại</button>
+            <button id="detailCopyTransBtn" class="tb-btn" type="button">Copy bản dịch</button>
+            <button id="detailCopyMdBtn" class="tb-btn" type="button">Copy Markdown</button>
+            <button id="detailDeleteBtn" class="tb-btn tb-btn-danger" type="button">Xoá</button>
+          </div>
+        </div>
+
+        <div id="detailBody" class="detail-body">
+          <div class="section-card">
+            <div id="detailWordBar" class="word-bar hidden"></div>
+            <div id="detailOriginal" class="original-card"></div>
+            <details id="detailContextWrap" class="context-details hidden">
+              <summary>Ngữ cảnh xung quanh</summary>
+              <p id="detailContextText" class="context-text"></p>
+            </details>
+          </div>
+
+          <div class="section-card">
+            <div class="section-label-row">
+              <span class="section-label">Bản dịch</span>
+              <span id="detailModelInfo" class="section-sub-info"></span>
+            </div>
+            <div id="detailTranslation" class="translation-body"></div>
+          </div>
+
+          <div class="chat-card">
+            <div class="chat-card-header">
+              <div class="chat-header-left">
+                <span class="section-label">Đoạn chat gắn với bản dịch</span>
+                <span id="detailChatCount" class="chat-count-pill hidden">0 lượt</span>
+              </div>
+              <button id="detailClearChatBtn" class="mini-btn mini-btn-danger hidden" type="button">Xoá đoạn chat</button>
+            </div>
+
+            <div id="detailQuickChips" class="chips-row"></div>
+            <div id="detailChatThread" class="chat-thread"></div>
+          </div>
+        </div>
+
+        <div class="composer">
+          <div class="composer-box">
+            <textarea
+              id="composerInput"
+              class="composer-input"
+              rows="1"
+              placeholder="Hỏi tiếp về từ, sắc thái, ngữ pháp cho mục này…"
+            ></textarea>
+            <button id="sendBtn" class="send-btn" type="button" title="Gửi (Enter)">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="m5 12 7-7 7 7"></path>
+                <path d="M12 19V5"></path>
+              </svg>
+            </button>
+          </div>
+          <div class="composer-footer">
+            <button id="modelSwitchBtn" class="model-switch is-deep" type="button" title="Chuyển model chat: Sâu ↔ Nhanh">Sâu &middot; 3.8</button>
+            <span class="kbd-hint">Enter gửi &middot; Shift+Enter xuống dòng</span>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script src="format-utils.js"></script>
+  <script src="history.js"></script>
+</body>
+</html>

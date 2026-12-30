@@ -17,7 +17,11 @@ Firefox/Chrome extension dịch text trên trang web thông qua một custom Ope
 - **Chat học sâu đa lượt ngay trong popup (Shadow DOM)**:
   - Tự động bắt ngữ cảnh câu/đoạn xung quanh vùng chọn (`<surrounding_context>`).
   - Click trực tiếp vào từng từ trong văn bản gốc hoặc dùng các **Quick chips** để hỏi sâu nghĩa, collocation, cấu trúc câu.
-  - Tự ghim (auto-pin) khi bắt đầu chat, hỗ trợ **Dock cạnh phải** (kéo chỉnh độ rộng), **SSE streaming**, và nút chuyển nhanh model chat **Sâu (`3.8-flash`) ↔ Nhanh (`3.5-flash-lite`)**.
+  - Tự ghim (auto-pin) khi bắt đầu chat, hỗ trợ **Dock cạnh phải** (kéo chỉnh độ rộng), **SSE streaming**, nút chuyển nhanh model chat **Sâu (`3.8-flash`) ↔ Nhanh (`3.5-flash-lite`)**, và render sạch các ký hiệu LaTeX/mũi tên (`$\rightarrow$`, `$rightarrow$` → `→`).
+- **Lịch sử dịch & đoạn chat đi kèm** (`history.html`):
+  - Tự động lưu cục bộ bản dịch, ngữ cảnh, phiên âm từ điển và toàn bộ cuộc hội thoại gắn với bản dịch đó ngay trên máy.
+  - Mặc định tự động xoá sau **30 ngày (1 tháng)** (có thể tuỳ chỉnh 7/14/30/90 ngày trong **Settings**).
+  - Hỗ trợ tìm kiếm, lọc (*Có chat*, *Đã lưu ★*, *Từ đơn*, *PDF*), gắn sao ôn tập, nghe phát âm, chat tiếp trực tiếp ngay trong trang lịch sử và xuất Markdown/JSON.
 - Cấu hình API endpoint, model dịch, model chat, API key, chế độ dịch và ngôn ngữ đích.
 
 ## Dịch file PDF (Chrome & Firefox)

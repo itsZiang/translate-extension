@@ -3,6 +3,8 @@ const autoOpenPdfBox = document.getElementById('autoOpenPdf');
 const translationModeSelect = document.getElementById('translationMode');
 const openCurrentTabBtn = document.getElementById('openCurrentTabBtn');
 const openViewerBtn = document.getElementById('openViewerBtn');
+const openHistoryBtn = document.getElementById('openHistoryBtn');
+const historyBadge = document.getElementById('historyBadge');
 
 const VIEWER_PAGE = chrome.runtime.getURL('pdf-viewer.html');
 
@@ -54,6 +56,19 @@ translationModeSelect.addEventListener('change', () => {
 
 openViewerBtn.addEventListener('click', () => {
   chrome.tabs.create({ url: VIEWER_PAGE });
+});
+
+openHistoryBtn.addEventListener('click', () => {
+  chrome.runtime.sendMessage({ type: 'OPEN_HISTORY' }, () => {
+    void chrome.runtime.lastError;
+    window.close();
+  });
+});
+
+chrome.runtime.sendMessage({ type: 'HISTORY_STATS' }, (res) => {
+  if (chrome.runtime.lastError || !res?.ok || !res.total) return;
+  historyBadge.textContent = res.withChat > 0 ? `${res.total} · ${res.withChat} chat` : String(res.total);
+  historyBadge.classList.remove('hidden');
 });
 
 chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {

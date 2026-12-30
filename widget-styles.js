@@ -400,6 +400,39 @@ globalThis.__AI_TRANSLATE_WIDGET_CSS__ = `
   word-break: break-word;
 }
 
+.trans-meta-bar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  margin-top: 7px;
+}
+
+.retranslate-btn {
+  appearance: none;
+  border: 1px solid #e2e5ec;
+  background: #f8fafc;
+  color: #475569;
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 550;
+  padding: 2px 8px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+}
+
+.retranslate-btn:hover {
+  background: #eef2ff;
+  border-color: #c7d2fe;
+  color: #3730a3;
+}
+
+.retranslate-btn.is-deep {
+  background: #f5f3ff;
+  border-color: #ddd6fe;
+  color: #5b21b6;
+}
+
 .loading-row {
   display: flex;
   align-items: center;
@@ -705,6 +738,26 @@ globalThis.__AI_TRANSLATE_WIDGET_CSS__ = `
 .md strong {
   font-weight: 650;
   color: #111827;
+}
+
+.math-inline {
+  font-family: inherit;
+}
+
+.math-inline sub,
+.math-inline sup {
+  font-size: 0.75em;
+  line-height: 0;
+  position: relative;
+  vertical-align: baseline;
+}
+
+.math-inline sup {
+  top: -0.45em;
+}
+
+.math-inline sub {
+  bottom: -0.25em;
 }
 
 .stream-cursor {

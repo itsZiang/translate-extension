@@ -11,6 +11,40 @@
   const DEFAULT_DOCK_WIDTH = 420;
   const MIN_DOCK_WIDTH = 340;
   const MAX_DOCK_WIDTH = 640;
+  const INVALIDATED_MSG =
+    'Extension vừa được cập nhật/reload — hãy tải lại trang (F5) rồi thử lại.';
+
+  function isExtensionContextValid() {
+    try {
+      return Boolean(typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.id);
+    } catch {
+      return false;
+    }
+  }
+
+  function safeSendMessage(payload, callback) {
+    if (!isExtensionContextValid()) {
+      callback?.(null, new Error('Extension context invalidated.'));
+      return;
+    }
+    try {
+      chrome.runtime.sendMessage(payload, (res) => {
+        let lastErr = null;
+        try {
+          lastErr = chrome.runtime?.lastError || null;
+        } catch (err) {
+          lastErr = err;
+        }
+        if (lastErr) {
+          callback?.(null, lastErr);
+          return;
+        }
+        callback?.(res, null);
+      });
+    } catch (err) {
+      callback?.(null, err);
+    }
+  }
 
   // --- Settings (kept in sync via chrome.storage.onChanged) ---
   let enabled = true;
@@ -21,45 +55,56 @@
   let defaultChatModelLabel = '3.8';
   let fastModelLabel = '3.5';
 
-  chrome.storage.sync.get(
-    [
-      'enabled',
-      'doubleClickEnabled',
-      'shiftSelectionEnabled',
-      'translationMode',
-      'enableDictionary',
-      'model',
-      'chatModel',
-    ],
-    (res) => {
-      if (chrome.runtime.lastError || !res) return;
-      enabled = res.enabled !== false;
-      doubleClickEnabled = res.doubleClickEnabled !== false;
-      shiftSelectionEnabled = res.shiftSelectionEnabled !== false;
-      if (res.translationMode) defaultTranslationMode = normalizeMode(res.translationMode);
-      enableDictionary = res.enableDictionary !== false;
-      if (res.chatModel) defaultChatModelLabel = shortModelLabel(res.chatModel, '3.8');
-      if (res.model) fastModelLabel = shortModelLabel(res.model, '3.5');
-    }
-  );
+  try {
+    if (isExtensionContextValid() && chrome.storage?.sync) {
+      chrome.storage.sync.get(
+        [
+          'enabled',
+          'doubleClickEnabled',
+          'shiftSelectionEnabled',
+          'translationMode',
+          'enableDictionary',
+          'model',
+          'chatModel',
+        ],
+        (res) => {
+          try {
+            if (chrome.runtime?.lastError || !res) return;
+          } catch {
+            return;
+          }
+          enabled = res.enabled !== false;
+          doubleClickEnabled = res.doubleClickEnabled !== false;
+          shiftSelectionEnabled = res.shiftSelectionEnabled !== false;
+          if (res.translationMode) defaultTranslationMode = normalizeMode(res.translationMode);
+          enableDictionary = res.enableDictionary !== false;
+          if (res.chatModel) defaultChatModelLabel = shortModelLabel(res.chatModel, '3.8');
+          if (res.model) fastModelLabel = shortModelLabel(res.model, '3.5');
+        }
+      );
 
-  chrome.storage.onChanged.addListener((changes) => {
-    if (changes.enabled) enabled = changes.enabled.newValue !== false;
-    if (changes.doubleClickEnabled) doubleClickEnabled = changes.doubleClickEnabled.newValue !== false;
-    if (changes.shiftSelectionEnabled) shiftSelectionEnabled = changes.shiftSelectionEnabled.newValue !== false;
-    if (changes.translationMode && changes.translationMode.newValue) {
-      defaultTranslationMode = normalizeMode(changes.translationMode.newValue);
+      chrome.storage.onChanged.addListener((changes, areaName) => {
+        if (areaName && areaName !== 'sync') return;
+        if (changes.enabled) enabled = changes.enabled.newValue !== false;
+        if (changes.doubleClickEnabled) doubleClickEnabled = changes.doubleClickEnabled.newValue !== false;
+        if (changes.shiftSelectionEnabled) shiftSelectionEnabled = changes.shiftSelectionEnabled.newValue !== false;
+        if (changes.translationMode && changes.translationMode.newValue) {
+          defaultTranslationMode = normalizeMode(changes.translationMode.newValue);
+        }
+        if (changes.enableDictionary) enableDictionary = changes.enableDictionary.newValue !== false;
+        if (changes.chatModel && changes.chatModel.newValue) {
+          defaultChatModelLabel = shortModelLabel(changes.chatModel.newValue, '3.8');
+          updateModelSwitchUI();
+        }
+        if (changes.model && changes.model.newValue) {
+          fastModelLabel = shortModelLabel(changes.model.newValue, '3.5');
+          updateModelSwitchUI();
+        }
+      });
     }
-    if (changes.enableDictionary) enableDictionary = changes.enableDictionary.newValue !== false;
-    if (changes.chatModel && changes.chatModel.newValue) {
-      defaultChatModelLabel = shortModelLabel(changes.chatModel.newValue, '3.8');
-      updateModelSwitchUI();
-    }
-    if (changes.model && changes.model.newValue) {
-      fastModelLabel = shortModelLabel(changes.model.newValue, '3.5');
-      updateModelSwitchUI();
-    }
-  });
+  } catch {
+    // Ignore storage init errors if extension context was invalidated
+  }
 
   function normalizeMode(mode) {
     if (mode === 'en-en' || mode === 'classic' || mode === 'bilingual') return mode;
@@ -147,7 +192,7 @@
     return String(s || '').replace(/\s+/g, ' ').trim();
   }
 
-  function sliceContextWindow(fullText, selectedText, maxChars = 600) {
+  function sliceContextWindow(fullText, selectedText, maxChars = 1200) {
     const full = normalizeWhitespace(fullText);
     const sel = normalizeWhitespace(selectedText);
     if (!full || full.length <= sel.length) return '';
@@ -202,7 +247,7 @@
             .slice(lo, hi + 1)
             .map((s) => s.textContent || '')
             .join(' ');
-          return sliceContextWindow(joined, selectedText, 600);
+          return sliceContextWindow(joined, selectedText, 1200);
         }
       }
 
@@ -219,14 +264,14 @@
           const text = normalizeWhitespace(node.innerText || node.textContent || '');
           if (text.length > selNorm.length + 12) {
             if (text.length >= 120 || node.tagName === 'P' || node.tagName === 'LI' || node.tagName === 'BLOCKQUOTE') {
-              return sliceContextWindow(text, selectedText, 600);
+              return sliceContextWindow(text, selectedText, 1200);
             }
             if (!fallback) fallback = text;
           }
         }
         node = node.parentElement;
       }
-      return fallback ? sliceContextWindow(fallback, selectedText, 600) : '';
+      return fallback ? sliceContextWindow(fallback, selectedText, 1200) : '';
     } catch {
       return '';
     }
@@ -392,6 +437,11 @@
         { d: 'M15.54 8.46a5 5 0 0 1 0 7.07' },
         { d: 'M19.07 4.93a10 10 0 0 1 0 14.14' },
       ]),
+    history: () =>
+      svgIcon([
+        { tag: 'circle', cx: '12', cy: '12', r: '9' },
+        { d: 'M12 7v5l3 2' },
+      ]),
   };
 
   function clearChildren(node) {
@@ -411,55 +461,13 @@
 
   // --- Safe DOM Formatter for Translation with styled inline learning notes ---
   function renderFormattedTranslation(container, text) {
-    clearChildren(container);
-    const str = String(text || '');
-    let i = 0;
-    let buf = '';
-
-    const flushBuf = () => {
-      if (buf) {
-        container.appendChild(document.createTextNode(buf));
-        buf = '';
-      }
-    };
-
-    while (i < str.length) {
-      if (str[i] === '(') {
-        // Scan balanced parentheses
-        let depth = 0;
-        let j = i;
-        while (j < str.length) {
-          if (str[j] === '(') depth += 1;
-          else if (str[j] === ')') {
-            depth -= 1;
-            if (depth === 0) break;
-          }
-          j += 1;
-        }
-        if (depth === 0 && j > i + 2) {
-          const inner = str.slice(i + 1, j);
-          const colonIdx = inner.indexOf(':');
-          // Style as learning note when it looks like (English phrase: explanation)
-          if (colonIdx > 0 && colonIdx < 60 && /[A-Za-z]/.test(inner.slice(0, colonIdx))) {
-            const term = inner.slice(0, colonIdx).trim();
-            const gloss = inner.slice(colonIdx + 1).trim();
-            if (term && gloss) {
-              flushBuf();
-              const chip = el('span', 'note-inline');
-              chip.appendChild(el('span', 'note-term', term));
-              chip.appendChild(el('span', 'note-sep', ': '));
-              chip.appendChild(el('span', 'note-gloss', gloss));
-              container.appendChild(chip);
-              i = j + 1;
-              continue;
-            }
-          }
-        }
-      }
-      buf += str[i];
-      i += 1;
+    const fmt = globalThis.__AI_TRANSLATE_FORMAT__;
+    if (fmt?.renderFormattedTranslation) {
+      fmt.renderFormattedTranslation(container, text);
+      return;
     }
-    flushBuf();
+    clearChildren(container);
+    container.appendChild(document.createTextNode(String(text || '')));
   }
 
   // --- Safe DOM Clickable Original Excerpt ---
@@ -499,140 +507,18 @@
   }
 
   // --- Safe Lightweight Markdown Renderer (DOM-only, zero innerHTML) ---
-  function appendInlineMarkdown(parent, text) {
-    const re = /(\*\*[^*]+\*\*|`[^`]+`|\*[^*\n]+\*)/g;
-    let lastIndex = 0;
-    let match;
-    while ((match = re.exec(text)) !== null) {
-      if (match.index > lastIndex) {
-        parent.appendChild(document.createTextNode(text.slice(lastIndex, match.index)));
-      }
-      const tok = match[1];
-      if (tok.startsWith('**') && tok.endsWith('**')) {
-        parent.appendChild(el('strong', '', tok.slice(2, -2)));
-      } else if (tok.startsWith('`') && tok.endsWith('`')) {
-        parent.appendChild(el('code', '', tok.slice(1, -1)));
-      } else if (tok.startsWith('*') && tok.endsWith('*')) {
-        parent.appendChild(el('em', '', tok.slice(1, -1)));
-      } else {
-        parent.appendChild(document.createTextNode(tok));
-      }
-      lastIndex = re.lastIndex;
-    }
-    if (lastIndex < text.length) {
-      parent.appendChild(document.createTextNode(text.slice(lastIndex)));
-    }
-  }
-
   function renderMarkdown(container, mdText, showCursor = false) {
+    const fmt = globalThis.__AI_TRANSLATE_FORMAT__;
+    if (fmt?.renderMarkdown) {
+      fmt.renderMarkdown(container, mdText, showCursor);
+      return;
+    }
     clearChildren(container);
-    const lines = String(mdText || '').split(/\r?\n/);
-    let listEl = null;
-    let listTag = null;
-    let quoteEl = null;
-    let paraEl = null;
-
-    const closeLists = () => {
-      listEl = null;
-      listTag = null;
-    };
-    const closeQuote = () => {
-      quoteEl = null;
-    };
-    const closePara = () => {
-      paraEl = null;
-    };
-
-    for (const rawLine of lines) {
-      const line = rawLine.trimEnd();
-      const trimmed = line.trim();
-
-      if (!trimmed) {
-        closeLists();
-        closeQuote();
-        closePara();
-        continue;
-      }
-
-      if (/^---+$/.test(trimmed)) {
-        closeLists();
-        closeQuote();
-        closePara();
-        container.appendChild(el('hr'));
-        continue;
-      }
-
-      const headingMatch = trimmed.match(/^(#{1,4})\s+(.*)$/);
-      if (headingMatch) {
-        closeLists();
-        closeQuote();
-        closePara();
-        const tag = headingMatch[1].length <= 2 ? 'h3' : 'h4';
-        const h = el(tag);
-        appendInlineMarkdown(h, headingMatch[2]);
-        container.appendChild(h);
-        continue;
-      }
-
-      const quoteMatch = trimmed.match(/^>\s?(.*)$/);
-      if (quoteMatch) {
-        closeLists();
-        closePara();
-        if (!quoteEl) {
-          quoteEl = el('blockquote');
-          container.appendChild(quoteEl);
-        } else {
-          quoteEl.appendChild(el('br'));
-        }
-        appendInlineMarkdown(quoteEl, quoteMatch[1]);
-        continue;
-      }
-
-      const ulMatch = trimmed.match(/^[-*•]\s+(.*)$/);
-      if (ulMatch) {
-        closeQuote();
-        closePara();
-        if (listTag !== 'ul') {
-          listEl = el('ul');
-          listTag = 'ul';
-          container.appendChild(listEl);
-        }
-        const li = el('li');
-        appendInlineMarkdown(li, ulMatch[1]);
-        listEl.appendChild(li);
-        continue;
-      }
-
-      const olMatch = trimmed.match(/^\d+\.\s+(.*)$/);
-      if (olMatch) {
-        closeQuote();
-        closePara();
-        if (listTag !== 'ol') {
-          listEl = el('ol');
-          listTag = 'ol';
-          container.appendChild(listEl);
-        }
-        const li = el('li');
-        appendInlineMarkdown(li, olMatch[1]);
-        listEl.appendChild(li);
-        continue;
-      }
-
-      closeLists();
-      closeQuote();
-      if (!paraEl) {
-        paraEl = el('p');
-        container.appendChild(paraEl);
-      } else {
-        paraEl.appendChild(el('br'));
-      }
-      appendInlineMarkdown(paraEl, trimmed);
-    }
-
+    const p = el('p', '', String(mdText || ''));
     if (showCursor) {
-      const target = container.lastElementChild || container;
-      target.appendChild(el('span', 'stream-cursor'));
+      p.appendChild(el('span', 'stream-cursor'));
     }
+    container.appendChild(p);
   }
 
   // --- Widget Construction & Layout ---
@@ -711,6 +597,15 @@
       copyText(session.initialTranslation, copyBtn);
     });
 
+    const historyBtn = el('button', 'icon-btn');
+    historyBtn.type = 'button';
+    historyBtn.title = 'Xem lịch sử dịch & chat';
+    historyBtn.appendChild(ICONS.history());
+    historyBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      safeSendMessage({ type: 'OPEN_HISTORY', entryId: session?.historyId || '' });
+    });
+
     const closeBtn = el('button', 'icon-btn');
     closeBtn.type = 'button';
     closeBtn.title = 'Đóng (Esc)';
@@ -723,6 +618,7 @@
     headerActions.appendChild(pinBtn);
     headerActions.appendChild(dockBtn);
     headerActions.appendChild(copyBtn);
+    headerActions.appendChild(historyBtn);
     headerActions.appendChild(closeBtn);
     header.appendChild(headerLeft);
     header.appendChild(headerActions);
@@ -732,12 +628,24 @@
     const bodyScroll = el('div', 'body-scroll');
     const wordBar = el('div', 'word-bar hidden');
     const translationBody = el('div', 'translation-body');
+    const transMetaBar = el('div', 'trans-meta-bar hidden');
+    const retranslateBtn = el('button', 'retranslate-btn');
+    retranslateBtn.type = 'button';
+    retranslateBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (!session) return;
+      session.translateModelKind = session.translateModelKind === 'deep' ? 'fast' : 'deep';
+      requestTranslation(session.mode, false);
+    });
+    transMetaBar.appendChild(retranslateBtn);
+
     const originalBox = el('div', 'original-box hidden');
     const chipsRow = el('div', 'chips-row');
     const chatSection = el('div', 'chat-section hidden');
 
     bodyScroll.appendChild(wordBar);
     bodyScroll.appendChild(translationBody);
+    bodyScroll.appendChild(transMetaBar);
     bodyScroll.appendChild(originalBox);
     bodyScroll.appendChild(chipsRow);
     bodyScroll.appendChild(chatSection);
@@ -777,6 +685,13 @@
       chatSection.classList.add('hidden');
       clearChatBtn.classList.add('hidden');
       card.classList.remove('has-chat');
+      if (session?.historyId) {
+        safeSendMessage({
+          type: 'HISTORY_PATCH',
+          id: session.historyId,
+          patch: { messages: [], touchUpdatedAt: false },
+        });
+      }
     });
     const kbdHint = el('span', 'kbd-hint', 'Enter gửi · Shift+Enter xuống dòng');
     footerRight.appendChild(clearChatBtn);
@@ -838,6 +753,8 @@
       copyBtn,
       wordBar,
       translationBody,
+      transMetaBar,
+      retranslateBtn,
       originalBox,
       chipsRow,
       chatSection,
@@ -1067,6 +984,101 @@
     isDocked = false;
   }
 
+  function extractPageSourceInfo() {
+    let viewerBase = '';
+    if (isExtensionContextValid()) {
+      try {
+        viewerBase = chrome.runtime.getURL('pdf-viewer.html');
+      } catch {
+        viewerBase = '';
+      }
+    }
+    const isPdfViewerPage =
+      (viewerBase && window.location.href.startsWith(viewerBase)) ||
+      ((window.location.protocol === 'chrome-extension:' || window.location.protocol === 'moz-extension:') &&
+        window.location.pathname.endsWith('/pdf-viewer.html'));
+
+    if (isPdfViewerPage) {
+      const fileParam = new URLSearchParams(window.location.search).get('file') || '';
+      let cleanUrl = '';
+      try {
+        const u = new URL(fileParam);
+        if (u.protocol === 'http:' || u.protocol === 'https:') {
+          cleanUrl = u.toString();
+        }
+      } catch {
+        cleanUrl = '';
+      }
+      const rawTitle = (document.title || '').replace(/\s*—\s*AI Translator PDF Viewer$/i, '').trim();
+      return {
+        sourceType: 'pdf',
+        pageUrl: cleanUrl,
+        pageTitle: rawTitle || 'PDF Document',
+      };
+    }
+
+    const href = window.location.href || '';
+    return {
+      sourceType: 'web',
+      pageUrl: /^https?:\/\//i.test(href) ? href : '',
+      pageTitle: document.title || '',
+    };
+  }
+
+  function persistHistoryUpsert(targetSession = session, targetMessages = chatHistory) {
+    if (!targetSession || !targetSession.selectedText) return;
+    if (!targetSession.historyId) {
+      targetSession.historyId = `h-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    }
+    const messagesCopy = Array.isArray(targetMessages) ? [...targetMessages] : [];
+    safeSendMessage(
+      {
+        type: 'HISTORY_UPSERT',
+        entry: {
+          id: targetSession.historyId,
+          selectedText: targetSession.selectedText,
+          context: targetSession.context,
+          translation: targetSession.initialTranslation,
+          mode: targetSession.mode,
+          targetLang: targetSession.targetLang,
+          model: targetSession.model,
+          pageTitle: targetSession.pageTitle,
+          pageUrl: targetSession.pageUrl,
+          sourceType: targetSession.sourceType,
+          isSingleWord: targetSession.isSingleWord,
+          dictionary: targetSession.dictionary,
+          messages: messagesCopy,
+        },
+      },
+      (res, err) => {
+        if (err || !res?.ok || !res.entry?.id) return;
+        targetSession.historyId = res.entry.id;
+      }
+    );
+  }
+
+  function persistChatToHistory(targetSession = session, targetMessages = chatHistory) {
+    if (!targetSession) return;
+    const messagesCopy = Array.isArray(targetMessages) ? [...targetMessages] : [];
+    if (!targetSession.historyId) {
+      persistHistoryUpsert(targetSession, messagesCopy);
+      return;
+    }
+    safeSendMessage(
+      {
+        type: 'HISTORY_PATCH',
+        id: targetSession.historyId,
+        patch: { messages: messagesCopy, touchUpdatedAt: true },
+      },
+      (res, err) => {
+        if (err) return;
+        if (res && res.notFound) {
+          persistHistoryUpsert(targetSession, messagesCopy);
+        }
+      }
+    );
+  }
+
   // --- Opening & Loading Translation + Dictionary ---
   function openWidget({ text, context, x, y, topY = y }) {
     abortActiveStream();
@@ -1085,13 +1097,21 @@
     updateModelSwitchUI();
 
     const singleWord = isSingleEnglishWord(text);
+    const sourceInfo = extractPageSourceInfo();
     session = {
+      historyId: null,
       selectedText: text,
       context: context || '',
-      pageTitle: document.title || '',
+      pageTitle: sourceInfo.pageTitle,
+      pageUrl: sourceInfo.pageUrl,
+      sourceType: sourceInfo.sourceType,
       mode: defaultTranslationMode,
+      translateModelKind: 'fast',
+      targetLang: '',
+      model: '',
       initialTranslation: '',
       isSingleWord: singleWord,
+      dictionary: null,
     };
 
     // Reset UI sections
@@ -1204,12 +1224,25 @@
 
   function lookupDictionaryForWord(rawWord) {
     const myToken = translationToken;
+    const targetSession = session;
     const clean = cleanWordForLookup(rawWord);
     if (!clean) return;
-    chrome.runtime.sendMessage({ type: 'LOOKUP_DICT', word: clean }, (res) => {
-      if (chrome.runtime.lastError || !ui || !session) return;
-      if (translationToken !== myToken) return;
+    safeSendMessage({ type: 'LOOKUP_DICT', word: clean }, (res, err) => {
+      if (err || !ui || !session) return;
+      if (translationToken !== myToken || session !== targetSession) return;
       if (!res || !res.ok || !res.entry) return;
+      targetSession.dictionary = {
+        word: res.entry.word,
+        phonetic: res.entry.phonetic || '',
+        audioUrl: res.entry.audioUrl || '',
+      };
+      if (targetSession.historyId) {
+        safeSendMessage({
+          type: 'HISTORY_PATCH',
+          id: targetSession.historyId,
+          patch: { dictionary: targetSession.dictionary, touchUpdatedAt: false },
+        });
+      }
       renderDictionaryEntry(res.entry);
     });
   }
@@ -1304,8 +1337,8 @@
     }
 
     markPlaying(true);
-    chrome.runtime.sendMessage({ type: 'FETCH_AUDIO', url: audioUrl }, (res) => {
-      if (chrome.runtime.lastError || !res?.ok || !res.dataUrl) {
+    safeSendMessage({ type: 'FETCH_AUDIO', url: audioUrl }, (res, err) => {
+      if (err || !res?.ok || !res.dataUrl) {
         markPlaying(false);
         speakFallback();
         return;
@@ -1324,6 +1357,52 @@
     });
   }
 
+  function updateRetranslateBar(response) {
+    if (!ui || !session) return;
+    const fastId = response?.model || '';
+    const deepId = response?.chatModel || '';
+    const hasDistinctModels =
+      Boolean(fastId && deepId && fastId !== deepId) ||
+      fastModelLabel !== defaultChatModelLabel;
+
+    let thinkTag = '';
+    if (response?.reasoningUnsupported) {
+      thinkTag = 'no-think';
+    } else if (response?.reasoningTokens > 0) {
+      thinkTag = `think: ${response.reasoningTokens}t`;
+    } else if (response?.hasReasoningField) {
+      thinkTag = 'think';
+    }
+
+    if (!hasDistinctModels && !thinkTag) {
+      ui.transMetaBar.classList.add('hidden');
+      return;
+    }
+
+    const isDeep = session.translateModelKind === 'deep';
+    ui.retranslateBtn.classList.toggle('is-deep', isDeep);
+    ui.retranslateBtn.disabled = !hasDistinctModels;
+
+    if (hasDistinctModels) {
+      if (isDeep) {
+        ui.retranslateBtn.textContent = `✦ Đã dịch sâu (${defaultChatModelLabel}${thinkTag ? `, ${thinkTag}` : ''}) · Về bản nhanh`;
+        ui.retranslateBtn.title = `Quay lại dịch nhanh bằng ${fastModelLabel}`;
+      } else {
+        ui.retranslateBtn.textContent = `⚡ ${fastModelLabel}${thinkTag ? ` (${thinkTag})` : ''} · Dịch sâu hơn (${defaultChatModelLabel})`;
+        ui.retranslateBtn.title = response?.reasoningUnsupported
+          ? `Model/endpoint không hỗ trợ reasoning_effort, đã tự động tắt. Bấm để dịch bằng ${defaultChatModelLabel}.`
+          : `Dịch lại thoát ý hơn bằng ${defaultChatModelLabel}`;
+      }
+    } else {
+      ui.retranslateBtn.textContent = `⚡ ${fastModelLabel} (${thinkTag})`;
+      ui.retranslateBtn.title = response?.reasoningUnsupported
+        ? 'Model/endpoint không hỗ trợ reasoning_effort, đã tự động tắt.'
+        : 'Trạng thái thinking khi dịch';
+    }
+
+    ui.transMetaBar.classList.remove('hidden');
+  }
+
   function switchTranslationMode(mode) {
     if (!session || session.mode === mode) return;
     session.mode = mode;
@@ -1336,29 +1415,40 @@
     const myToken = ++translationToken;
 
     clearChildren(ui.translationBody);
-    const label = mode === 'en-en' ? 'Đang tra nghĩa Anh–Anh…' : 'Đang dịch…';
+    ui.transMetaBar.classList.add('hidden');
+    const label =
+      session.translateModelKind === 'deep'
+        ? `Đang dịch sâu (${defaultChatModelLabel})…`
+        : mode === 'en-en'
+          ? 'Đang tra nghĩa Anh–Anh…'
+          : 'Đang dịch…';
     ui.translationBody.appendChild(createPulseLoading(label));
     if (reposition && !isDocked) {
       positionFloatingCard(currentPoint.x, currentPoint.y, currentPoint.topY);
     }
 
-    chrome.runtime.sendMessage(
+    safeSendMessage(
       {
         type: 'TRANSLATE',
         text: session.selectedText,
         context: session.context,
         modeOverride: mode,
+        modelKind: session.translateModelKind,
       },
-      (response) => {
+      (response, err) => {
         if (!ui || !session || translationToken !== myToken) return;
         clearChildren(ui.translationBody);
 
-        if (chrome.runtime.lastError) {
-          ui.translationBody.appendChild(
-            el('div', 'error-box', 'Extension error — please reload the tab and try again.')
-          );
+        if (err) {
+          const msg =
+            !isExtensionContextValid() || /invalidated/i.test(String(err?.message || ''))
+              ? INVALIDATED_MSG
+              : 'Lỗi kết nối extension — hãy tải lại trang (F5) rồi thử lại.';
+          ui.translationBody.appendChild(el('div', 'error-box', msg));
         } else if (response && response.ok) {
           session.initialTranslation = response.translation;
+          session.targetLang = response.targetLang || '';
+          session.model = response.modelUsed || response.model || '';
           if (response.chatModel) {
             defaultChatModelLabel = shortModelLabel(response.chatModel, defaultChatModelLabel);
           }
@@ -1366,7 +1456,9 @@
             fastModelLabel = shortModelLabel(response.model, fastModelLabel);
           }
           updateModelSwitchUI();
+          updateRetranslateBar(response);
           renderFormattedTranslation(ui.translationBody, response.translation);
+          persistHistoryUpsert(session, chatHistory);
         } else {
           ui.translationBody.appendChild(
             el('div', 'error-box', response?.error || 'Translation failed.')
@@ -1387,7 +1479,13 @@
   // --- Multi-turn Streaming Study Chat ---
   function ensureStreamPort() {
     if (streamPort) return streamPort;
-    streamPort = chrome.runtime.connect({ name: 'ai-chat-stream' });
+    if (!isExtensionContextValid()) return null;
+    try {
+      streamPort = chrome.runtime.connect({ name: 'ai-chat-stream' });
+    } catch {
+      streamPort = null;
+      return null;
+    }
 
     streamPort.onMessage.addListener((msg) => {
       if (!msg || !msg.requestId || msg.requestId !== activeRequestId || !activeStreamUi) return;
@@ -1415,14 +1513,17 @@
           content: finalText,
           modelKind: usedKind,
           modelLabel: usedLabel,
+          timestamp: Date.now(),
         });
+        persistChatToHistory(session, chatHistory);
         finishStream();
       } else if (msg.type === 'ABORTED') {
         const partial = activeStreamUi.fullText.trim();
         if (partial) {
           renderMarkdown(activeStreamUi.contentEl, partial, false);
           activeStreamUi.metaEl.appendChild(el('span', '', 'Đã dừng'));
-          chatHistory.push({ role: 'assistant', content: partial });
+          chatHistory.push({ role: 'assistant', content: partial, timestamp: Date.now() });
+          persistChatToHistory(session, chatHistory);
         } else {
           activeStreamUi.bubble.remove();
         }
@@ -1519,7 +1620,8 @@
     ui.chatSection.appendChild(userMsg);
 
     const historyToSend = [...chatHistory, { role: 'user', content: question }];
-    chatHistory.push({ role: 'user', content: question });
+    chatHistory.push({ role: 'user', content: question, timestamp: Date.now() });
+    persistChatToHistory(session, chatHistory);
 
     // Append streaming assistant bubble
     const assistantMsg = el('div', 'msg msg-assistant');
@@ -1552,17 +1654,30 @@
     setSendBtnStreaming(true);
 
     const port = ensureStreamPort();
-    port.postMessage({
-      type: 'CHAT_STREAM',
-      requestId,
-      modelKind: chatModelKind,
-      session: {
-        selectedText: session.selectedText,
-        context: session.context,
-        pageTitle: session.pageTitle,
-        initialTranslation: session.initialTranslation,
-      },
-      history: historyToSend.map((m) => ({ role: m.role, content: m.content })),
-    });
+    if (!port) {
+      clearChildren(contentEl);
+      contentEl.appendChild(el('div', 'error-box', INVALIDATED_MSG));
+      finishStream();
+      return;
+    }
+
+    try {
+      port.postMessage({
+        type: 'CHAT_STREAM',
+        requestId,
+        modelKind: chatModelKind,
+        session: {
+          selectedText: session.selectedText,
+          context: session.context,
+          pageTitle: session.pageTitle,
+          initialTranslation: session.initialTranslation,
+        },
+        history: historyToSend.map((m) => ({ role: m.role, content: m.content })),
+      });
+    } catch {
+      clearChildren(contentEl);
+      contentEl.appendChild(el('div', 'error-box', INVALIDATED_MSG));
+      finishStream();
+    }
   }
 })();
