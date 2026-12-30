@@ -53,64 +53,31 @@ Extension gửi request theo định dạng OpenAI-compatible:
 
 Không ghi API key trực tiếp vào source code hoặc README. Key được lưu trong browser sync storage và gửi dưới dạng Bearer token.
 
-## Cài tạm trên Firefox
-
-### Lỗi đã gặp
-
-Nếu Firefox báo:
-
-```text
-background.service_worker is currently disabled. Add background.scripts.
-```
-
-nguyên nhân là manifest đang khai báo background bằng `service_worker`, nhưng Firefox trong môi trường này chưa hỗ trợ cách khai báo đó khi cài temporary add-on.
-
-### Cách sửa
-
-Trong `manifest.json`, đổi:
-
-```json
-"background": {
-  "service_worker": "background.js"
-}
-```
-
-thành:
-
-```json
-"background": {
-  "scripts": ["background.js"]
-}
-```
-
-Repository này đã được đổi sẵn sang `background.scripts` để tương thích Firefox.
-
-### Các bước cài đặt
-
-1. Mở Firefox.
-2. Nhập `about:debugging#/runtime/this-firefox` vào thanh địa chỉ.
-3. Chọn **This Firefox** nếu chưa được chọn.
-4. Nếu extension cũ đang được load, bấm **Remove**.
-5. Bấm **Load Temporary Add-on…**.
-6. Chọn file `manifest.json` trong thư mục dự án.
-7. Mở **Extension Settings** và nhập endpoint, model, API key, ngôn ngữ.
-8. Mở một trang web bất kỳ để thử double-click hoặc bôi đen text rồi nhấn **Shift**.
-
-Temporary add-on sẽ bị gỡ sau khi Firefox khởi động lại. Khi đó, mở lại `about:debugging` và load lại `manifest.json`.
-
-Sau khi sửa code, quay lại `about:debugging` và bấm **Reload** trên extension.
-
-Firefox không cho content script chạy trên một số trang nội bộ như `about:*`, trang Add-ons của Firefox và một số trang hệ thống. Hãy thử trên website thông thường nếu extension không phản hồi.
-
 ## Cài trên Chrome/Edge/Brave
 
-Manifest hiện tại ưu tiên Firefox và dùng `background.scripts`. Chrome Manifest V3 thường yêu cầu `background.service_worker`, nên có thể cần một manifest riêng cho Chromium trước khi cài.
+`manifest.json` ở thư mục gốc đã tương thích sẵn Chrome Manifest V3 (`background.service_worker`).
 
-Nếu dùng bản manifest tương thích Chromium:
-
-1. Mở `chrome://extensions` hoặc trang extensions tương ứng.
+1. Mở `chrome://extensions` (hoặc trang extensions của trình duyệt Chromium tương ứng).
 2. Bật **Developer mode**.
 3. Chọn **Load unpacked**.
-4. Chọn thư mục dự án.
+4. Chọn trực tiếp thư mục dự án (hoặc chạy `node scripts/build.mjs` rồi chọn `dist/chrome`).
 5. Mở **Extension Settings** để cấu hình API.
+
+## Cài tạm / đóng gói cho Firefox
+
+Firefox Manifest V3 yêu cầu `background.scripts` và `browser_specific_settings.gecko`, nên cần build bản dành riêng cho Firefox từ cùng mã nguồn:
+
+1. Chạy `node scripts/build.mjs` (hoặc `node scripts/build.mjs --target firefox`) để tạo thư mục `dist/firefox/` và gói zip `dist/ai-human-translator-firefox-v*.zip`.
+2. Mở Firefox và nhập `about:debugging#/runtime/this-firefox` vào thanh địa chỉ.
+3. Chọn **This Firefox** nếu chưa được chọn.
+4. Nếu extension cũ đang được load, bấm **Remove**.
+5. Bấm **Load Temporary Add-on…** và chọn `dist/firefox/manifest.json` (hoặc dùng `web-ext sign --source-dir dist/firefox` để tạo file `.xpi`).
+6. Mở **Extension Settings** và nhập endpoint, model, API key, ngôn ngữ.
+7. Mở một trang web bất kỳ để thử double-click hoặc bôi đen text rồi nhấn **Shift**.
+
+Temporary add-on sẽ bị gỡ sau khi Firefox khởi động lại. Khi đó, mở lại `about:debugging` và load lại `dist/firefox/manifest.json`.
+
+Sau khi sửa code, chạy lại `node scripts/build.mjs`, quay lại `about:debugging` và bấm **Reload** trên extension.
+
+Firefox không cho content script chạy trên một số trang nội bộ như `about:*`, trang Add-ons của Firefox và một số trang hệ thống. Hãy thử trên website thông thường nếu extension không phản hồi.
 

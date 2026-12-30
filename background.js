@@ -126,22 +126,32 @@ function setupContextMenus() {
   if (!chrome.contextMenus) return;
   chrome.contextMenus.removeAll(() => {
     try {
-      chrome.contextMenus.create({
-        id: 'open-page-in-pdf-viewer',
-        title: 'Open in AI Translator PDF Viewer',
-        contexts: ['page', 'frame'],
-        documentUrlPatterns: [...PDF_URL_PATTERNS, 'file:///*.pdf'],
-      });
+      chrome.contextMenus.create(
+        {
+          id: 'open-page-in-pdf-viewer',
+          title: 'Open in AI Translator PDF Viewer',
+          contexts: ['page', 'frame'],
+          documentUrlPatterns: [...PDF_URL_PATTERNS, 'file:///*.pdf'],
+        },
+        () => {
+          void chrome.runtime.lastError;
+        }
+      );
     } catch {
       // Ignore unsupported pattern errors
     }
     try {
-      chrome.contextMenus.create({
-        id: 'open-link-in-pdf-viewer',
-        title: 'Open PDF link in AI Translator Viewer',
-        contexts: ['link'],
-        targetUrlPatterns: PDF_URL_PATTERNS,
-      });
+      chrome.contextMenus.create(
+        {
+          id: 'open-link-in-pdf-viewer',
+          title: 'Open PDF link in AI Translator Viewer',
+          contexts: ['link'],
+          targetUrlPatterns: PDF_URL_PATTERNS,
+        },
+        () => {
+          void chrome.runtime.lastError;
+        }
+      );
     } catch {
       // Ignore unsupported pattern errors
     }
