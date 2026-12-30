@@ -1,0 +1,27 @@
+background.js
+  s_93ae8c4d18beaf::t_841fc66276d796 129-139,144-154
+scripts/build.mjs
+  s_93ae8c4d18beaf::t_78eb9a45d89985 1-128
+README.md
+  s_93ae8c4d18beaf::t_f3b75dc3903952 56,58,60-64,66,68,70-71,74-76,78,80
+.gitignore
+  s_93ae8c4d18beaf::t_6f701d7794bfe5 8
+manifest.json
+  s_93ae8c4d18beaf::t_5924d9e100011c 25
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.20",
+  "base_commit_sha": "b0c8e1d46fccad932904de723561aec062eef996",
+  "prompts": {},
+  "sessions": {
+    "s_93ae8c4d18beaf": {
+      "agent_id": {
+        "tool": "antigravity",
+        "id": "a86e4b6f-cb29-48d8-ac95-774122ee2979",
+        "model": "gemini-4-hydrogen-high"
+      },
+      "human_author": "GIANG2 LE TRUONG <letruonggiang7gpl@gmail.com>"
+    }
+  }
+}
