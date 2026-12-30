@@ -1,0 +1,75 @@
+format-utils.js
+  s_93ae8c4d18beaf::t_b06c96e5903b2a 1-430,433-882
+  s_93ae8c4d18beaf::t_cd614da48383ba 431-432
+history.css
+  s_93ae8c4d18beaf::t_3e7a2255ddae6f 1-1373
+scripts/build.mjs
+  s_93ae8c4d18beaf::t_422fa1488873ee 16-19
+widget-styles.js
+  s_93ae8c4d18beaf::t_33b67bd6b77ba1 743-762
+  s_93ae8c4d18beaf::t_8119f77f3dabe2 403-435
+history.html
+  s_93ae8c4d18beaf::t_222d5253907c70 1-174
+pdf-viewer.html
+  s_93ae8c4d18beaf::t_3e99da16a8a483 108
+background.js
+  s_93ae8c4d18beaf::t_45e77e4560e414 15-16,360-364,388,398,407,409,412,418-420,422,427,435,438,443,449-451,453,666-667,673,675-724,734,744-749,751-754,988-996,1001-1004,1011,1014-1015,1020-1021
+  s_93ae8c4d18beaf::t_7c11bf69930e62 296,1022-1376
+  s_93ae8c4d18beaf::t_41a7b014ac4ba1 9,18,374-375,395,410-411,413-417,423-424,434,441-442,444-448,454-455,476,478,509-510,523-527,557-558,560,571-575
+  s_93ae8c4d18beaf::t_835a665ee9dcb5 421,452,735-743,750
+  s_93ae8c4d18beaf::t_a36c6b4545e77b 11
+  s_93ae8c4d18beaf::t_36389be0c51dbc 20,22-28,39-40,44-53,57,60-61,67-68,73-74,78-83,194-222,269-295,480,518,566,653
+history.js
+  s_93ae8c4d18beaf::t_d52ebe17ebc670 1-1372
+popup.js
+  s_93ae8c4d18beaf::t_51f9fa03a5aa31 6-7,61-72
+  s_5129e59a4c4d22::t_7f1c776d3d8c03 73
+options.js
+  s_93ae8c4d18beaf::t_903e8e334e622c 10,13-19,33-34,48-49,53,70-71,76,80-107
+  s_93ae8c4d18beaf::t_8666fdb513402a 5
+  s_93ae8c4d18beaf::t_351dc36485ff79 9,28,43,64-65
+  s_5129e59a4c4d22::t_7a2c10d73c1ad0 54
+manifest.json
+  s_93ae8c4d18beaf::t_112bd1a22f1954 6,20
+README.md
+  s_93ae8c4d18beaf::t_9dde128c57f5b5 20-24
+options.html
+  s_93ae8c4d18beaf::t_6d10219e860b8f 176,193
+  s_93ae8c4d18beaf::t_2f927333acead8 183
+  s_93ae8c4d18beaf::t_603636e03b79ab 185-192
+  s_93ae8c4d18beaf::t_149e44878c1063 121-156,228-245
+  s_5129e59a4c4d22::t_6bb5a49a6e3d7c 184,246-247
+popup.html
+  s_93ae8c4d18beaf::t_24075c63f52444 72-87,115-118
+content.js
+  s_93ae8c4d18beaf::t_ec295d92360136 1371,1373-1374
+  s_93ae8c4d18beaf::t_0e1cb6774fb24c 1367-1370,1372,1375-1377,1384-1395,1397-1400,1402
+  s_93ae8c4d18beaf::t_db2fd0a51fa51d 195,250,267,274,607,631-641,648,756-757,1109,1360-1366,1378-1383,1396,1401,1403-1405,1418-1424,1436,1451,1459
+  s_93ae8c4d18beaf::t_9c727fb54d31e5 14-47,58-84,86-103,105-107,606,689-693,988-1001,1034,1053-1054,1067,1073-1074,1230-1231,1240-1244,1340-1341,1430,1438,1442-1447,1482-1488,1657-1681
+  s_93ae8c4d18beaf::t_fcfc1f7e4f242a 440-444,464-467,469-470,511-514,516-517,519,521,600-605,621,688,694,987,1002-1033,1035-1052,1055-1066,1068-1072,1075-1081,1100,1102,1105-1107,1110-1111,1114,1227,1232,1234-1239,1245,1450,1461,1516,1518,1525-1526,1623-1624
+  s_93ae8c4d18beaf::t_5035f272ff0d89 608
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.20",
+  "base_commit_sha": "eecd6c89321eb07d5b118462e6bdd80233200cd8",
+  "prompts": {},
+  "sessions": {
+    "s_5129e59a4c4d22": {
+      "agent_id": {
+        "tool": "antigravity",
+        "id": "a161548f-ed6c-4126-aa9f-1480f0bb06ce",
+        "model": "gemini-4-hydrogen-xhigh"
+      },
+      "human_author": "GIANG2 LE TRUONG <letruonggiang7gpl@gmail.com>"
+    },
+    "s_93ae8c4d18beaf": {
+      "agent_id": {
+        "tool": "antigravity",
+        "id": "a86e4b6f-cb29-48d8-ac95-774122ee2979",
+        "model": "gemini-4-hydrogen-xhigh"
+      },
+      "human_author": "GIANG2 LE TRUONG <letruonggiang7gpl@gmail.com>"
+    }
+  }
+}
